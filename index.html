@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOOKED — Hook Generator · @die.walli</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap');
+
+  :root {
+    --red: #FF2D2D;
+    --black: #080808;
+    --surface: #101010;
+    --card: #141414;
+    --border: #1C1C1C;
+    --border2: #262626;
+    --white: #EFEFEB;
+    --muted: #3A3A3A;
+    --muted2: #5A5A5A;
+    --muted3: #888;
+    --green: #00E676;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ── LAYOUT ── */
+  .page {
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── PW SCREEN ── */
+  #pw-screen {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 0;
+  }
+  #pw-screen.active { display: flex; }
+
+  .logo-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-line::before {
+    content: '';
+    width: 24px;
+    height: 1px;
+    background: var(--red);
+    flex-shrink: 0;
+  }
+
+  .pw-title {
+    font-size: clamp(64px, 18vw, 110px);
+    font-weight: 700;
+    line-height: .85;
+    letter-spacing: -.04em;
+    margin-bottom: 20px;
+  }
+  .pw-title span { color: var(--red); }
+
+  .pw-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted3);
+    line-height: 1.9;
+    margin-bottom: 48px;
+    max-width: 300px;
+  }
+
+  .pw-row {
+    display: flex;
+    max-width: 380px;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .pw-row input {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    padding: 14px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--white);
+    outline: none;
+    letter-spacing: .14em;
+    min-width: 0;
+  }
+  .pw-row input::placeholder { color: var(--muted); }
+
+  .pw-row button {
+    background: var(--red);
+    border: none;
+    padding: 14px 22px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #fff;
+    cursor: pointer;
+    transition: opacity .15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pw-row button:hover { opacity: .85; }
+
+  .pw-err {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    opacity: 0;
+    transition: opacity .2s;
+    min-height: 18px;
+  }
+  .pw-err.show { opacity: 1; }
+
+  .pw-footer {
+    margin-top: 48px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 2.2;
+  }
+  .pw-footer a { color: var(--muted2); text-decoration: none; }
+  .pw-footer a:hover { color: var(--red); }
+
+  /* ── APP HEADER ── */
+  .app-header {
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .app-brand {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+
+  .app-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-top: 2px;
+  }
+
+  .logout-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    transition: color .15s;
+    padding: 4px 0;
+  }
+  .logout-btn:hover { color: var(--red); }
+
+  /* ── FRAGEN ── */
+  #questions-screen { padding-top: 8px; }
+
+  .step-indicator {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted3);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background .2s;
+  }
+  .step-dot.active { background: var(--red); }
+  .step-dot.done { background: var(--muted2); }
+
+  .question-block { display: none; }
+  .question-block.active { display: block; }
+
+  .q-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .q-label {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+
+  .q-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted3);
+    margin-bottom: 24px;
+    line-height: 1.7;
+  }
+
+  .q-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 14px 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    color: var(--white);
+    outline: none;
+    transition: border-color .15s;
+    resize: none;
+    line-height: 1.6;
+  }
+  .q-input:focus { border-color: var(--red); }
+  .q-input::placeholder { color: var(--muted); }
+
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .chip {
+    padding: 9px 16px;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    font-size: 13px;
+    color: var(--muted3);
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--surface);
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--muted2); color: var(--white); }
+  .chip.selected { border-color: var(--red); color: var(--white); background: rgba(255,45,45,.08); }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 32px;
+    gap: 12px;
+  }
+
+  .btn-back {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    letter-spacing: .08em;
+    transition: color .15s;
+    padding: 4px 0;
+  }
+  .btn-back:hover { color: var(--white); }
+  .btn-back:disabled { opacity: 0; pointer-events: none; }
+
+  .btn-next {
+    background: var(--white);
+    color: var(--black);
+    border: none;
+    border-radius: 3px;
+    padding: 14px 28px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity .15s;
+    letter-spacing: -.01em;
+  }
+  .btn-next:hover { opacity: .85; }
+
+  .btn-generate {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    padding: 14px 28px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity .15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -.01em;
+  }
+  .btn-generate:hover:not(:disabled) { opacity: .85; }
+  .btn-generate:disabled { opacity: .4; cursor: not-allowed; }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .65s linear infinite;
+    display: none;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RESULTS ── */
+  #results-screen { padding-top: 8px; }
+
+  .results-header {
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .results-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .results-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .results-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted3);
+    margin-top: 6px;
+  }
+
+  /* Group */
+  .hook-group { margin-bottom: 40px; }
+
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .group-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    color: var(--muted3);
+  }
+
+  .group-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Hook card */
+  .hook-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 18px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    animation: fadeUp .3s ease both;
+    position: relative;
+  }
+  .hook-card:hover { border-color: var(--border2); background: var(--card); }
+  .hook-card.copied { border-color: var(--green); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hook-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  .hook-text {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--white);
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .copy-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-top: 2px;
+    transition: color .15s;
+  }
+  .hook-card:hover .copy-label { color: var(--muted3); }
+  .hook-card.copied .copy-label { color: var(--green); }
+
+  .hook-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hook-continuation {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    font-style: italic;
+    line-height: 1.5;
+    flex: 1;
+  }
+  .hook-continuation::before { content: '→ '; color: var(--red); font-style: normal; }
+
+  .emotion-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    border: 1px solid var(--border2);
+    padding: 2px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Top 5 */
+  .top5-block {
+    margin-top: 48px;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .top5-header {
+    background: var(--surface);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+
+  .top5-item {
+    padding: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .top5-item:last-child { border-bottom: none; }
+
+  .top5-hook {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 6px;
+    letter-spacing: -.01em;
+  }
+
+  .top5-reason {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted3);
+    line-height: 1.7;
+  }
+
+  /* Reset */
+  .reset-row {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-reset {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    letter-spacing: .08em;
+    transition: color .15s;
+    padding: 4px 0;
+  }
+  .btn-reset:hover { color: var(--white); }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,45,45,.08);
+    border: 1px solid rgba(255,45,45,.2);
+    border-radius: 3px;
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #ff7777;
+    line-height: 1.7;
+    margin-top: 16px;
+    display: none;
+  }
+
+  /* Responsive */
+  @media(max-width: 400px) {
+    .pw-title { font-size: 60px; }
+    .q-label { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── PW SCREEN ── -->
+<div class="page">
+<div id="pw-screen" class="active">
+  <div class="logo-line">@die.walli · HOOKED</div>
+  <div class="pw-title">HOOK<span>ED</span></div>
+  <div class="pw-desc">
+    Nur für Käufer des HOOKED-Kurses.<br>
+    Zugangscode aus deiner Kaufbestätigung eingeben.
+  </div>
+  <div class="pw-row">
+    <input type="password" id="pw-input" placeholder="ZUGANGSCODE" autocomplete="off" />
+    <button onclick="checkPw()">Enter</button>
+  </div>
+  <div class="pw-err" id="pw-err">Falscher Code. Kurs noch nicht dabei? → die.walli</div>
+  <div class="pw-footer">
+    Noch kein Zugang? <a href="#">HOOKED kaufen →</a><br>
+    Fragen? <a href="https://instagram.com/die.walli">DM @die.walli</a>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app-screen" class="screen">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div>
+      <div class="app-brand">@die.walli · HOOKED</div>
+      <div class="app-title">Hook Generator</div>
+    </div>
+    <button class="logout-btn" onclick="logout()">Abmelden</button>
+  </div>
+
+  <!-- Fragen -->
+  <div id="questions-screen">
+    <div class="step-indicator">
+      <div class="step-dot active" id="dot-0"></div>
+      <div class="step-dot" id="dot-1"></div>
+      <div class="step-dot" id="dot-2"></div>
+      <div class="step-dot" id="dot-3"></div>
+      <span style="margin-left:6px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--muted3)" id="step-label">Frage 1 von 4</span>
+    </div>
+
+    <!-- Frage 1 -->
+    <div class="question-block active" id="q0">
+      <div class="q-number">Frage 01</div>
+      <div class="q-label">Was ist das Thema deines Reels?</div>
+      <div class="q-hint">So konkret wie möglich. Kein Oberthema — ein echter Gedanke.</div>
+      <textarea class="q-input" id="inp-thema" rows="3" placeholder="z.B. Warum Hashtags 2026 keine Reichweite mehr bringen"></textarea>
+    </div>
+
+    <!-- Frage 2 -->
+    <div class="question-block" id="q1">
+      <div class="q-number">Frage 02</div>
+      <div class="q-label">Wer schaut dieses Reel?</div>
+      <div class="q-hint">Beschreibe die Person — nicht die Demographic.</div>
+      <textarea class="q-input" id="inp-zielgruppe" rows="3" placeholder="z.B. Creator die seit Monaten posten aber nicht wachsen"></textarea>
+    </div>
+
+    <!-- Frage 3 -->
+    <div class="question-block" id="q2">
+      <div class="q-number">Frage 03</div>
+      <div class="q-label">Was soll die Person nach dem Hook fühlen?</div>
+      <div class="q-hint">Wähle eine Hauptemotion. Die bestimmt alles.</div>
+      <div class="chip-group" id="emotion-chips">
+        <div class="chip" data-val="Frust — sie erkennt sich sofort">😤 Frust</div>
+        <div class="chip" data-val="Angst — sie merkt was gerade schiefläuft">😰 Angst</div>
+        <div class="chip" data-val="Neugier — sie muss unbedingt wissen wie es weitergeht">🧠 Neugier</div>
+        <div class="chip" data-val="Wut — eine Wahrheit trifft sie unvorbereitet">🔥 Wut</div>
+        <div class="chip" data-val="Zweifel — sie hinterfragt was sie bisher gemacht hat">🤔 Zweifel</div>
+        <div class="chip" data-val="Erleichterung — endlich sagt das jemand laut">😮‍💨 Erleichterung</div>
+      </div>
+      <input type="hidden" id="inp-emotion" />
+    </div>
+
+    <!-- Frage 4 -->
+    <div class="question-block" id="q3">
+      <div class="q-number">Frage 04</div>
+      <div class="q-label">Welches Format ist der Hook für?</div>
+      <div class="q-hint">Das bestimmt Länge, Stil und Struktur der Hooks.</div>
+      <div class="chip-group" id="format-chips">
+        <div class="chip" data-val="Reel-Opener (erster gesprochener Satz, max 8 Wörter, knallt sofort)">🎬 Reel-Opener</div>
+        <div class="chip" data-val="Text-Overlay (steht still im ersten Frame, wird gelesen nicht gehört)">📝 Text-Overlay</div>
+        <div class="chip" data-val="Carousel-Titel (erste Slide, scrollt man weiter oder nicht)">🖼 Carousel-Titel</div>
+        <div class="chip" data-val="Caption-Opener (erster Satz der Caption, entscheidet ob mehr angezeigt wird)">💬 Caption-Opener</div>
+      </div>
+      <input type="hidden" id="inp-format" />
+    </div>
+
+    <!-- Nav -->
+    <div class="nav-row">
+      <button class="btn-back" id="btn-back" onclick="prevStep()" disabled>← Zurück</button>
+      <button class="btn-next" id="btn-next" onclick="nextStep()">Weiter →</button>
+      <button class="btn-generate" id="btn-generate" style="display:none" onclick="generate()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btn-gen-text">Hooks generieren</span>
+      </button>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-screen" style="display:none">
+    <div class="results-header">
+      <div class="results-meta">@die.walli · HOOKED</div>
+      <div class="results-title">Deine Hooks</div>
+      <div class="results-sub mono" id="results-context"></div>
+    </div>
+    <div id="hooks-output"></div>
+    <div class="reset-row">
+      <button class="btn-reset" onclick="resetTool()">← Neue Hooks generieren</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const PW = "HOOKED2026";
+let currentStep = 0;
+const totalSteps = 4;
+
+// ── AUTH ──
+function checkPw() {
+  const val = document.getElementById('pw-input').value.trim().toUpperCase();
+  const err = document.getElementById('pw-err');
+  if (val === PW) {
+    sessionStorage.setItem('hooked_ok', '1');
+    showApp();
+  } else {
+    err.classList.add('show');
+    document.getElementById('pw-input').value = '';
+    setTimeout(() => err.classList.remove('show'), 3000);
+  }
+}
+
+document.getElementById('pw-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPw();
+});
+
+function showApp() {
+  document.getElementById('pw-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+}
+
+function logout() {
+  sessionStorage.removeItem('hooked_ok');
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('pw-screen').classList.add('active');
+  document.getElementById('pw-input').value = '';
+}
+
+if (sessionStorage.getItem('hooked_ok') === '1') showApp();
+
+// ── CHIPS ──
+document.querySelectorAll('.chip-group').forEach(group => {
+  group.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      group.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      const hiddenId = group.id === 'emotion-chips' ? 'inp-emotion' : 'inp-format';
+      document.getElementById(hiddenId).value = chip.dataset.val;
+    });
+  });
+});
+
+// ── NAVIGATION ──
+function updateUI() {
+  document.querySelectorAll('.question-block').forEach((b, i) => {
+    b.classList.toggle('active', i === currentStep);
+  });
+  for (let i = 0; i < totalSteps; i++) {
+    const dot = document.getElementById('dot-' + i);
+    dot.classList.remove('active', 'done');
+    if (i === currentStep) dot.classList.add('active');
+    else if (i < currentStep) dot.classList.add('done');
+  }
+  document.getElementById('step-label').textContent = `Frage ${currentStep + 1} von ${totalSteps}`;
+  document.getElementById('btn-back').disabled = currentStep === 0;
+  const isLast = currentStep === totalSteps - 1;
+  document.getElementById('btn-next').style.display = isLast ? 'none' : 'inline-block';
+  document.getElementById('btn-generate').style.display = isLast ? 'flex' : 'none';
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+function validate() {
+  if (currentStep === 0 && !document.getElementById('inp-thema').value.trim()) {
+    showErr('Bitte das Thema eingeben.'); return false;
+  }
+  if (currentStep === 1 && !document.getElementById('inp-zielgruppe').value.trim()) {
+    showErr('Bitte die Zielgruppe beschreiben.'); return false;
+  }
+  if (currentStep === 2 && !document.getElementById('inp-emotion').value) {
+    showErr('Bitte eine Emotion auswählen.'); return false;
+  }
+  if (currentStep === 3 && !document.getElementById('inp-format').value) {
+    showErr('Bitte ein Format auswählen.'); return false;
+  }
+  return true;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function nextStep() {
+  if (!validate()) return;
+  if (currentStep < totalSteps - 1) { currentStep++; updateUI(); }
+}
+
+function prevStep() {
+  if (currentStep > 0) { currentStep--; updateUI(); }
+}
+
+// ── GENERATE ──
+async function generate() {
+  if (!validate()) return;
+
+  const thema      = document.getElementById('inp-thema').value.trim();
+  const zielgruppe = document.getElementById('inp-zielgruppe').value.trim();
+  const emotion    = document.getElementById('inp-emotion').value;
+  const format     = document.getElementById('inp-format').value;
+
+  setLoading(true);
+
+  const systemPrompt = `Du bist ein Hook-Operator. Kein Content-Coach, kein Texter, kein KI-Assistent.
+Du hast eine einzige Aufgabe: Hooks bauen die stoppen.
+Nicht Hooks die klingen wie Hooks. Hooks die sich anfühlen wie ein Gedanke der schon da war.
+
+DEINE GRUNDREGELN:
+- Schreibe wie ein Mensch denkt, nicht wie Marketing klingt
+- Keine Coach-Sätze, kein Motivations-Bullshit, kein übersetztes Englisch
+- Jeder Hook muss sofort verständlich sein — Grundschulniveau
+- Jeder Hook löst eine klare Emotion aus — in unter einer Sekunde
+- Verschiedene Längen: manche sehr kurz (3-5 Wörter), manche etwas länger (bis 12 Wörter)
+- Verschiedene Formate: Aussagen, Fragen, Widersprüche, Geständnisse, Beobachtungen
+
+VERBOTEN:
+- "5 Tipps..." / "So funktioniert..." / "Du musst nur..."
+- Komplizierte Wörter oder Fachbegriffe
+- Generische Aussagen die jeder hätte schreiben können
+- Hooks die man schon hundertmal gesehen hat
+- Erklärungen statt Treffermomente
+
+QUALITÄTSCHECK für jeden Hook:
+→ Würde ich bei diesem Satz aufhören zu scrollen?
+→ Klingt das wie ein echter menschlicher Gedanke?
+→ Ist das unvorhersehbar — weiß man nicht sofort wo es hingeht?
+Wenn nein bei einer dieser Fragen → nicht ausgeben.
+
+Antworte NUR mit validem JSON. Kein Text davor oder danach. Keine Markdown-Backticks.`;
+
+  const userPrompt = `INPUT:
+Thema: ${thema}
+Zielgruppe: ${zielgruppe}
+Gewünschte Hauptemotion: ${emotion}
+Format: ${format}
+
+AUFGABE:
+Erstelle 25 außergewöhnliche Hooks — keine generischen, keine austauschbaren.
+Teile sie in 5 Gruppen à 5 Hooks:
+
+1. IDENTIFIKATION — Die Person erkennt sich sofort. Frust, Zweifel, ein Gedanke der schon da war.
+2. REALITY SLAP — Eine unangenehme Wahrheit die niemand laut sagt. Trifft unvorbereitet.
+3. ANGST & VERLUST — Was gerade schiefläuft ohne dass sie es merkt. Dringlichkeit ohne Panik.
+4. WOW & PERSPEKTIVE — Ein Blickwinkel den sie so noch nie gehört hat. Macht neugierig.
+5. PROVOKATION — Zwingt zu einer Reaktion. Polarisiert. Man kann nicht einfach weitersccrollen.
+
+Zu jedem Hook:
+- Eine Weiterführung (max. 10 Wörter) die direkt als nächster Satz im ${format} funktioniert
+- Die Emotion die dieser Hook trifft
+
+Wähle außerdem die 5 stärksten Hooks mit kurzer Begründung warum sie nicht ignoriert werden können.
+
+JSON-Format:
+{
+  "groups": [
+    {
+      "name": "IDENTIFIKATION",
+      "hooks": [
+        {
+          "text": "Hook-Text",
+          "emotion": "Frust",
+          "continuation": "Weiterführung"
+        }
+      ]
+    }
+  ],
+  "top5": [
+    {
+      "text": "Hook-Text",
+      "emotion": "Emotion",
+      "reason": "Warum dieser Hook nicht ignoriert werden kann"
+    }
+  ]
+}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 4000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'API Fehler');
+
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/gi, '').trim();
+    const parsed = JSON.parse(clean);
+
+    renderResults(parsed, thema, zielgruppe, format);
+
+  } catch(e) {
+    showErr('Fehler beim Generieren: ' + e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderResults(data, thema, zielgruppe, format) {
+  document.getElementById('questions-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+
+  document.getElementById('results-context').textContent =
+    `${thema.substring(0,45)}${thema.length > 45 ? '…' : ''} · ${format.split(' ')[0]}`;
+
+  const out = document.getElementById('hooks-output');
+  out.innerHTML = '';
+
+  (data.groups || []).forEach((group, gi) => {
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'hook-group';
+
+    groupDiv.innerHTML = `
+      <div class="group-header">
+        <div class="group-name">${group.name}</div>
+        <div class="group-line"></div>
+      </div>
+    `;
+
+    (group.hooks || []).forEach((hook, hi) => {
+      const delay = (gi * 5 + hi) * 35;
+      const card = document.createElement('div');
+      card.className = 'hook-card';
+      card.style.animationDelay = delay + 'ms';
+      card.onclick = () => copyHook(card, hook.text);
+
+      card.innerHTML = `
+        <div class="hook-top">
+          <div class="hook-text">${escHtml(hook.text)}</div>
+          <div class="copy-label">kopieren</div>
+        </div>
+        <div class="hook-footer">
+          ${hook.continuation ? `<div class="hook-continuation">${escHtml(hook.continuation)}</div>` : ''}
+          ${hook.emotion ? `<div class="emotion-tag">${escHtml(hook.emotion)}</div>` : ''}
+        </div>
+      `;
+      groupDiv.appendChild(card);
+    });
+
+    out.appendChild(groupDiv);
+  });
+
+  if (data.top5?.length) {
+    const top = document.createElement('div');
+    top.className = 'top5-block';
+    top.innerHTML = `<div class="top5-header">★ Die 5 stärksten Hooks</div>`;
+    data.top5.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'top5-item';
+      el.innerHTML = `
+        <div class="top5-hook">${escHtml(item.text)}</div>
+        <div class="top5-reason">${escHtml(item.reason)}</div>
+      `;
+      top.appendChild(el);
+    });
+    out.appendChild(top);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function copyHook(card, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    card.classList.add('copied');
+    card.querySelector('.copy-label').textContent = 'kopiert ✓';
+    setTimeout(() => {
+      card.classList.remove('copied');
+      card.querySelector('.copy-label').textContent = 'kopieren';
+    }, 2000);
+  });
+}
+
+function resetTool() {
+  currentStep = 0;
+  document.getElementById('inp-thema').value = '';
+  document.getElementById('inp-zielgruppe').value = '';
+  document.getElementById('inp-emotion').value = '';
+  document.getElementById('inp-format').value = '';
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  document.getElementById('questions-screen').style.display = 'block';
+  document.getElementById('results-screen').style.display = 'none';
+  updateUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setLoading(on) {
+  const btn = document.getElementById('btn-generate');
+  const spinner = document.getElementById('spinner');
+  const txt = document.getElementById('btn-gen-text');
+  btn.disabled = on;
+  spinner.style.display = on ? 'block' : 'none';
+  txt.textContent = on ? 'Hooks werden gebaut…' : 'Hooks generieren';
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+updateUI();
+</script>
+</body>
+</html>
